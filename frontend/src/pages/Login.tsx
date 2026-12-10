@@ -29,9 +29,14 @@ export function LoginPage() {
     try {
       const res = await api.post("/auth/login", data);
       setSession(res.data.token, res.data.user);
-      navigate("/dashboard");
+      navigate("/", { replace: true });
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Login failed");
+      const status = err.response?.status;
+      const backendMsg = err.response?.data?.error?.message || err.response?.data?.message;
+      const diagnostic = backendMsg
+        ? `${status ? `[${status}] ` : ""}${backendMsg}`
+        : `${status ? `[${status}] ` : ""}${err.message || "Login failed"}`;
+      toast.error(diagnostic);
     }
   };
 

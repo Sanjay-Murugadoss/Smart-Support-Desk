@@ -1,9 +1,12 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from "axios";
 
-const normalizeApiBaseUrl = (raw?: string): string => {
+export const normalizeApiBaseUrl = (
+  raw?: string,
+  isDev: boolean = import.meta.env.DEV,
+): string => {
   const value = (raw || "").trim().replace(/\/+$/, "");
   if (!value) {
-    return import.meta.env.DEV
+    return isDev
       ? "http://localhost:4000/api"
       : "https://smart-support-backend-7md3.onrender.com/api";
   }
@@ -18,6 +21,7 @@ const API_BASE = normalizeApiBaseUrl(
 export const api: AxiosInstance = axios.create({
   baseURL: API_BASE,
   timeout: 60000,
+  withCredentials: false,
   headers: {
     "Content-Type": "application/json",
   },
