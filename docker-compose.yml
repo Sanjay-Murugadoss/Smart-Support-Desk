@@ -1,0 +1,63 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: smartdesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-smartdesk_secret}
+      POSTGRES_DB: smartdesk
+    volumes:
+      - smartdesk_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartdesk -d smartdesk"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "5432:5432"
+
+  n8n:
+    image: n8nio/n8n:latest
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+      - N8N_BASIC_AUTH_ACTIVE=false
+    volumes:
+      - smartdesk_n8n_data:/home/node/.n8n
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../infrastructure/docker/backend.Dockerfile
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: postgresql://smartdesk:${POSTGRES_PASSWORD:-smartdesk_secret}@postgres:5432/smartdesk
+      N8N_BASE_URL: http://n8n:5678
+      N8N_TICKET_WEBHOOK_URL: http://n8n:5678/webhook/ticket
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../infrastructure/docker/frontend.Dockerfile
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:4000/api
+    depends_on:
+      - backend
+
+volumes:
+  smartdesk_pg_data:
+  smartdesk_n8n_data:

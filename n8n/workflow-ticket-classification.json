@@ -1,0 +1,194 @@
+{
+  "name": "Smart Support Desk - Ticket Classification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ticket",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-node",
+      "name": "Ticket Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300],
+      "webhookId": "ticket-classification"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"category\"]}}",
+              "operation": "equals",
+              "value2": "billing"
+            }
+          ]
+        }
+      },
+      "id": "category-switch",
+      "name": "Category Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "assignedTeam",
+              "value": "Billing Team"
+            },
+            {
+              "name": "priority",
+              "value": "high"
+            },
+            {
+              "name": "status",
+              "value": "open"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "billing-set",
+      "name": "Set Billing Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [700, 200]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "assignedTeam",
+              "value": "Engineering"
+            },
+            {
+              "name": "priority",
+              "value": "urgent"
+            },
+            {
+              "name": "status",
+              "value": "open"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "technical-set",
+      "name": "Set Technical Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "assignedTeam",
+              "value": "Account Ops"
+            },
+            {
+              "name": "priority",
+              "value": "medium"
+            },
+            {
+              "name": "status",
+              "value": "open"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "account-set",
+      "name": "Set Account Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [700, 400]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "assignedTeam",
+              "value": "General Support"
+            },
+            {
+              "name": "priority",
+              "value": "medium"
+            },
+            {
+              "name": "status",
+              "value": "open"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "general-set",
+      "name": "Set General Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [700, 500]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.BACKEND_URL}}/api/webhooks/n8n/callback",
+        "method": "POST",
+        "jsonParameters": true,
+        "options": {
+          "bodyContentJson": {
+            "requestId": "={{$json[\"requestId\"]}}",
+            "ticketNumber": "={{$json[\"ticketNumber\"] || $json[\"requestId\"]}}",
+            "category": "={{$json[\"category\"]}}",
+            "priority": "={{$json[\"priority\"]}}",
+            "assignedTeam": "={{$json[\"assignedTeam\"]}}",
+            "status": "={{$json[\"status\"]}}",
+            "classification": "={{$json}}"
+          }
+        }
+      },
+      "id": "callback-node",
+      "name": "Backend Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1000, 300],
+      "credentials": []
+    }
+  ],
+  "connections": {
+    "Ticket Webhook": {
+      "main": [[{ "node": "Category Switch", "type": "main", "index": 0 }]]
+    },
+    "Category Switch": {
+      "main": {
+        "billing": [[{ "node": "Set Billing Fields", "type": "main", "index": 0 }]],
+        "technical": [[{ "node": "Set Technical Fields", "type": "main", "index": 0 }]],
+        "account": [[{ "node": "Set Account Fields", "type": "main", "index": 0 }]],
+        "general": [[{ "node": "Set General Fields", "type": "main", "index": 0 }]],
+        "default": [[{ "node": "Set General Fields", "type": "main", "index": 0 }]]
+      }
+    },
+    "Set Billing Fields": {
+      "main": [[{ "node": "Backend Callback", "type": "main", "index": 0 }]]
+    },
+    "Set Technical Fields": {
+      "main": [[{ "node": "Backend Callback", "type": "main", "index": 0 }]]
+    },
+    "Set Account Fields": {
+      "main": [[{ "node": "Backend Callback", "type": "main", "index": 0 }]]
+    },
+    "Set General Fields": {
+      "main": [[{ "node": "Backend Callback", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "1.0.0"
+}

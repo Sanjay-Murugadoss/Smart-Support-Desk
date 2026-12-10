@@ -1,0 +1,22 @@
+# Environment files
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+
+# Test & coverage
+coverage/
+
+# Local uploads & logs
+uploads/
+*.log
+
+# OS / Editor
+.DS_Store
