@@ -3,7 +3,9 @@ import axios, { AxiosInstance, InternalAxiosRequestConfig } from "axios";
 const normalizeApiBaseUrl = (raw?: string): string => {
   const value = (raw || "").trim().replace(/\/+$/, "");
   if (!value) {
-    return import.meta.env.DEV ? "http://localhost:4000/api" : "/api";
+    return import.meta.env.DEV
+      ? "http://localhost:4000/api"
+      : "https://smart-support-backend-7md3.onrender.com/api";
   }
   const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`;
   return withProtocol.endsWith("/api") ? withProtocol : `${withProtocol}/api`;
