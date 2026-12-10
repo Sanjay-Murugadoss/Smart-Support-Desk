@@ -3,6 +3,7 @@ import { createApp } from "./app.js";
 import { config } from "./config/index.js";
 import { logger } from "./config/logger.js";
 import "./config/prisma.js";
+import { ensureDatabaseSeeded } from "./config/seed.js";
 
 fs.mkdirSync(config.app.uploadDir, { recursive: true });
 
@@ -19,6 +20,7 @@ const server = app.listen(PORT, "0.0.0.0", () => {
     },
     "Smart Support Desk backend started",
   );
+  void ensureDatabaseSeeded();
 });
 
 process.on("unhandledRejection", (err: unknown) => {

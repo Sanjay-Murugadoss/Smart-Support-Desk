@@ -26,11 +26,15 @@ export function errorHandler(
   const details = err instanceof AppError ? err.details : undefined;
 
   logger.error(
-    { err, statusCode, code },
+    { err, stack: err.stack, statusCode, code },
     `Error handled: ${err.message}`,
   );
 
-  const isProduction = process.env.ENVIRONMENT === "production";
+  if (res.headersSent) {
+    return;
+  }
+
+  const isProduction = process.env.NODE_ENV === "production" || process.env.ENVIRONMENT === "production";
 
   res.status(statusCode).json({
     error: {

@@ -8,14 +8,14 @@ const DEFAULT_INTEGRATIONS: Array<{
   displayName: string;
   type: IntegrationType;
 }> = [
-  { name: "n8n", displayName: "n8n Cloud", type: IntegrationType.n8n },
-  { name: "postgresql", displayName: "PostgreSQL", type: IntegrationType.postgresql },
-  { name: "openai", displayName: "OpenAI", type: IntegrationType.openai },
-  { name: "anthropic", displayName: "Anthropic", type: IntegrationType.anthropic },
-  { name: "gemini", displayName: "Google Gemini", type: IntegrationType.gemini },
-  { name: "slack", displayName: "Slack", type: IntegrationType.slack },
-  { name: "gmail", displayName: "Gmail", type: IntegrationType.gmail },
-  { name: "custom_rest_api", displayName: "Custom REST API", type: IntegrationType.custom_rest },
+  { name: "n8n", displayName: "n8n Cloud", type: IntegrationType.N8N },
+  { name: "postgresql", displayName: "PostgreSQL", type: IntegrationType.POSTGRESQL },
+  { name: "openai", displayName: "OpenAI", type: IntegrationType.OPENAI },
+  { name: "anthropic", displayName: "Anthropic", type: IntegrationType.ANTHROPIC },
+  { name: "gemini", displayName: "Google Gemini", type: IntegrationType.GEMINI },
+  { name: "slack", displayName: "Slack", type: IntegrationType.SLACK },
+  { name: "gmail", displayName: "Gmail", type: IntegrationType.GMAIL },
+  { name: "custom_rest_api", displayName: "Custom REST API", type: IntegrationType.CUSTOM_REST },
 ];
 
 async function main() {

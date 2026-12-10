@@ -33,18 +33,27 @@ router.post("/register", validate(registerSchema), async (req, res) => {
     return;
   }
 
-  const passwordHash = await hash(password, Number(process.env.BCRYPT_SALT_ROUNDS) || 12);
+  const passwordHash = await hash(password, Number(process.env.BCRYPT_SALT_ROUNDS) || 10);
 
   const user = await prisma.user.create({
     data: { email, name, passwordHash, role: role || UserRole.AGENT },
   });
 
-  logger.info({ userId: user.id }, "User registered");
-  res.status(201).json({
+  const token = generateAccessToken({
     id: user.id,
     email: user.email,
-    name: user.name,
     role: user.role,
+  });
+
+  logger.info({ userId: user.id }, "User registered");
+  res.status(201).json({
+    token,
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+    },
   });
 });
 
