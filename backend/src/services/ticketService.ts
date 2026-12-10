@@ -274,25 +274,77 @@ export async function getDashboardStats() {
     }),
   ]);
 
-  const avgRes = await prisma.ticket.count({
-    where: {
-      status: TicketStatus.RESOLVED,
-    },
-  });
+  const [
+    resolvedList,
+    categoryGroups,
+    priorityGroups,
+    recentTickets,
+    recentExecutions,
+  ] = await Promise.all([
+    prisma.ticket.findMany({
+      where: { status: TicketStatus.RESOLVED },
+      select: { createdAt: true, updatedAt: true },
+    }),
+    prisma.ticket.groupBy({
+      by: ["category"],
+      _count: { _all: true },
+    }),
+    prisma.ticket.groupBy({
+      by: ["priority"],
+      _count: { _all: true },
+    }),
+    prisma.ticket.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    }),
+    prisma.automationExecution.findMany({
+      orderBy: { startTime: "desc" },
+      take: 5,
+    }),
+  ]);
 
-  // Average resolution time in minutes (resolved tickets only).
-  const resolutionResult = await prisma.$queryRaw<
-    { avg_minutes: number }[]
-  >`SELECT AVG(EXTRACT(EPOCH FROM (updatedAt - createdAt)) / 60.0) AS avg_minutes FROM "Ticket" WHERE status = 'RESOLVED' AND updatedAt IS NOT NULL`;
+  const averageResolutionTimeMinutes =
+    resolvedList.length > 0
+      ? Math.round(
+          (resolvedList.reduce(
+            (sum, t) => sum + (t.updatedAt.getTime() - t.createdAt.getTime()) / 60000,
+            0,
+          ) /
+            resolvedList.length) *
+            100,
+        ) / 100
+      : 0;
 
-  const averageResolutionTimeMinutes = Number(
-    resolutionResult[0]?.avg_minutes ?? 0,
-  );
+  const avgResolutionTimeHours =
+    Math.round((averageResolutionTimeMinutes / 60) * 100) / 100;
 
   const automationSuccessRate =
     totalExecutions > 0
       ? Math.round((successfulExecutions / totalExecutions) * 100 * 100) / 100
       : 0;
+
+  // Build last 7 days activity filled with 0s
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+  sevenDaysAgo.setHours(0, 0, 0, 0);
+
+  const recentWeekTickets = await prisma.ticket.findMany({
+    where: { createdAt: { gte: sevenDaysAgo } },
+    select: { createdAt: true },
+  });
+
+  const activityMap = new Map<string, number>();
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(sevenDaysAgo);
+    d.setDate(d.getDate() + i);
+    activityMap.set(d.toISOString().slice(0, 10), 0);
+  }
+  for (const t of recentWeekTickets) {
+    const key = t.createdAt.toISOString().slice(0, 10);
+    if (activityMap.has(key)) {
+      activityMap.set(key, (activityMap.get(key) || 0) + 1);
+    }
+  }
 
   return {
     totalTickets,
@@ -301,8 +353,24 @@ export async function getDashboardStats() {
     resolvedTickets,
     highPriorityTickets,
     ticketsToday,
+    ticketsCreatedToday: ticketsToday,
     averageResolutionTimeMinutes,
+    avgResolutionTimeHours,
     automationSuccessRate,
+    ticketActivity: Array.from(activityMap.entries()).map(([date, count]) => ({
+      date,
+      count,
+    })),
+    ticketsByCategory: categoryGroups.map((g) => ({
+      category: g.category,
+      count: g._count._all,
+    })),
+    ticketsByPriority: priorityGroups.map((g) => ({
+      priority: g.priority,
+      count: g._count._all,
+    })),
+    recentTickets: recentTickets.map(mapTicket),
+    recentExecutions,
   };
 }
 
